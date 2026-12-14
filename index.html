@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XSS Playground — Intentionally Vulnerable Lab</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1220; --panel:#121d30; --line:#263750; --text:#e8eef8; --muted:#9fb0c8; --accent:#54d6a1; --warn:#ffcc66; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,Segoe UI,Arial,sans-serif }
+    header { padding:38px 20px 28px; text-align:center; background:linear-gradient(135deg,#142844,#102a2b); border-bottom:1px solid var(--line) }
+    header h1 { margin:0 0 8px; font-size:clamp(27px,5vw,42px) }
+    header p { margin:0 auto; max-width:760px; color:var(--muted) }
+    .warning { max-width:1050px; margin:22px auto; padding:14px 18px; border:1px solid #765a25; background:#352a16; border-radius:12px; color:#ffe2a3 }
+    main { width:min(1050px,calc(100% - 32px)); margin:24px auto 60px }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px }
+    section { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; min-width:0 }
+    h2 { margin:0 0 6px; font-size:20px }
+    .desc,.hint { color:var(--muted); font-size:14px }
+    label { display:block; margin:14px 0 6px; font-weight:600; font-size:14px }
+    input,textarea { width:100%; padding:11px 12px; color:var(--text); background:#091321; border:1px solid #344965; border-radius:8px; font:inherit }
+    textarea { min-height:76px; resize:vertical }
+    button { margin-top:10px; border:0; border-radius:8px; padding:10px 14px; color:#06150f; background:var(--accent); font-weight:700; cursor:pointer }
+    button.secondary { color:var(--text); background:#30445f; margin-left:6px }
+    .output { min-height:48px; margin-top:12px; padding:12px; border:1px dashed #405875; border-radius:8px; overflow-wrap:anywhere; background:#0a1524 }
+    code { color:#9fe8c8; background:#091321; padding:2px 5px; border-radius:4px; overflow-wrap:anywhere }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#091321; border:1px solid var(--line); padding:10px; border-radius:8px; color:#b9d7ff }
+    .tag { display:inline-block; color:#082015; background:var(--accent); border-radius:20px; padding:2px 9px; font-size:12px; font-weight:800; margin-bottom:8px }
+    footer { text-align:center; padding:22px; color:var(--muted); border-top:1px solid var(--line); font-size:13px }
+    a { color:#8bc5ff }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🧪 XSS Playground</h1>
+  <p>An intentionally vulnerable, browser-only practice lab for learning how untrusted input can become executable HTML or JavaScript.</p>
+</header>
+
+<div class="warning">
+  <strong>Training lab only:</strong> This page deliberately contains unsafe output sinks. Use it only in your own browser and controlled environment. Do not enter real passwords or personal data. If published on GitHub Pages, anyone can visit it; localStorage data stays in each visitor's own browser.
+</div>
+
+<main>
+  <div class="grid">
+    <section>
+      <span class="tag">01 · Reflected XSS</span>
+      <h2>URL query parameter</h2>
+      <p class="desc">The page reads <code>?name=</code> from the URL and places it into the page as HTML.</p>
+      <p class="hint">Try the harmless test below, or enter a value and submit.</p>
+      <form id="reflectedForm">
+        <label for="reflectedInput">Name / test input</label>
+        <input id="reflectedInput" name="name" placeholder="Enter a test string">
+        <button type="submit">Reflect input</button>
+      </form>
+      <div class="output" id="reflectedOutput">Reflected output appears here.</div>
+      <pre>&lt;img src=x onerror=alert('Reflected XSS')&gt;</pre>
+    </section>
+
+    <section>
+      <span class="tag">02 · Stored XSS simulation</span>
+      <h2>Guestbook (localStorage)</h2>
+      <p class="desc">Comments are saved in this browser and later rendered as HTML. This simulates stored XSS without a server or shared database.</p>
+      <label for="commentInput">Guestbook comment</label>
+      <textarea id="commentInput" placeholder="Write a test comment"></textarea>
+      <button id="saveComment">Save comment</button>
+      <button class="secondary" id="clearComments">Clear comments</button>
+      <div class="output" id="commentOutput">Saved comments appear here.</div>
+      <pre>&lt;img src=x onerror=alert('Stored XSS')&gt;</pre>
+      <p class="hint">Note: this stored data is local to this browser and does not appear for other visitors.</p>
+    </section>
+
+    <section>
+      <span class="tag">03 · DOM-based XSS</span>
+      <h2>URL fragment</h2>
+      <p class="desc">Client-side JavaScript reads the URL fragment (<code>#...</code>) and inserts it into the DOM using an unsafe HTML sink.</p>
+      <label for="domInput">Fragment value</label>
+      <input id="domInput" placeholder="Try a harmless HTML test">
+      <button id="setFragment">Set fragment and render</button>
+      <div class="output" id="domOutput">DOM output appears here.</div>
+      <pre>&lt;img src=x onerror=alert('DOM XSS')&gt;</pre>
+    </section>
+
+    <section>
+      <span class="tag">04 · HTML injection</span>
+      <h2>Unsafe HTML preview</h2>
+      <p class="desc">This demonstrates the difference between displaying input as text and interpreting it as markup.</p>
+      <label for="htmlInput">HTML test input</label>
+      <textarea id="htmlInput" placeholder="Enter a simple HTML snippet"></textarea>
+      <button id="renderHtml">Render as HTML</button>
+      <div class="output" id="htmlOutput">HTML preview appears here.</div>
+      <p class="hint">Try <code>&lt;b&gt;Hello lab&lt;/b&gt;</code> first, then compare with an event-handler test.</p>
+    </section>
+
+    <section>
+      <span class="tag">05 · Attribute-context XSS</span>
+      <h2>Unsafe attribute construction</h2>
+      <p class="desc">The input is concatenated into an HTML attribute string. This is a deliberately unsafe example of context confusion.</p>
+      <label for="attrInput">Image attribute test</label>
+      <input id="attrInput" placeholder="Enter an image URL or attribute test">
+      <button id="renderAttr">Create image</button>
+      <div class="output" id="attrOutput">Image output appears here.</div>
+      <pre>" onerror="alert('Attribute XSS')</pre>
+      <p class="hint">A broken image may trigger the demonstration event handler.</p>
+    </section>
+
+    <section>
+      <span class="tag">06 · Learn the fix</span>
+      <h2>Safe output comparison</h2>
+      <p class="desc">The same input is displayed using <code>textContent</code>, so the browser treats it as text rather than markup.</p>
+      <label for="safeInput">Test input</label>
+      <input id="safeInput" placeholder="Enter any test string">
+      <button id="safeRender">Render safely</button>
+      <div class="output" id="safeOutput">Safe output appears here.</div>
+      <p class="hint">Defensive pattern: use <code>textContent</code> for text, context-aware encoding, and a maintained sanitizer only when HTML is genuinely required.</p>
+    </section>
+  </div>
+  <section style="margin-top:16px">
+    <h2>Testing notes</h2>
+    <ul>
+      <li>Reflected XSS: inspect how a URL parameter is read and rendered.</li>
+      <li>Stored XSS simulation: save a comment, refresh the page, and observe that it is rendered again.</li>
+      <li>DOM-based XSS: change the fragment after <code>#</code> and observe client-side rendering.</li>
+      <li>Compare each unsafe output with the safe <code>textContent</code> example.</li>
+    </ul>
+    <p class="hint">This is a static front-end lab. It does not implement server-side storage, authentication, cookies, or a real multi-user guestbook.</p>
+  </section>
+</main>
+
+<footer>For authorized security education and local practice only · XSS Playground</footer>
+
+<script>
+  // INTENTIONALLY VULNERABLE LAB CODE — do not copy these sinks into production.
+  const reflectedOutput = document.getElementById('reflectedOutput');
+  const reflectedValue = new URLSearchParams(location.search).get('name');
+  if (reflectedValue !== null) reflectedOutput.innerHTML = 'Hello, ' + reflectedValue;
+
+  document.getElementById('reflectedForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    const value = document.getElementById('reflectedInput').value;
+    location.search = '?name=' + encodeURIComponent(value);
+  });
+
+  const commentOutput = document.getElementById('commentOutput');
+  function showComments() {
+    const comments = JSON.parse(localStorage.getItem('xssLabComments') || '[]');
+    commentOutput.innerHTML = comments.length ? comments.map(item => '<div>• ' + item + '</div>').join('') : 'No comments saved yet.';
+  }
+  document.getElementById('saveComment').addEventListener('click', function () {
+    const value = document.getElementById('commentInput').value;
+    const comments = JSON.parse(localStorage.getItem('xssLabComments') || '[]');
+    comments.push(value);
+    localStorage.setItem('xssLabComments', JSON.stringify(comments));
+    document.getElementById('commentInput').value = '';
+    showComments();
+  });
+  document.getElementById('clearComments').addEventListener('click', function () {
+    localStorage.removeItem('xssLabComments');
+    showComments();
+  });
+  showComments();
+
+  const domOutput = document.getElementById('domOutput');
+  function renderFragment() {
+    const value = decodeURIComponent(location.hash.slice(1));
+    domOutput.innerHTML = value || 'DOM output appears here.';
+  }
+  document.getElementById('setFragment').addEventListener('click', function () {
+    location.hash = encodeURIComponent(document.getElementById('domInput').value);
+    renderFragment();
+  });
+  window.addEventListener('hashchange', renderFragment);
+  if (location.hash) renderFragment();
+
+  document.getElementById('renderHtml').addEventListener('click', function () {
+    document.getElementById('htmlOutput').innerHTML = document.getElementById('htmlInput').value;
+  });
+
+  document.getElementById('renderAttr').addEventListener('click', function () {
+    const value = document.getElementById('attrInput').value;
+    // Deliberately unsafe attribute interpolation for the training exercise.
+    document.getElementById('attrOutput').innerHTML = '<img src="' + value + '" alt="Lab image" style="max-width:100%">';
+  });
+
+  document.getElementById('safeRender').addEventListener('click', function () {
+    document.getElementById('safeOutput').textContent = document.getElementById('safeInput').value;
+  });
+</script>
+</body>
+</html>
